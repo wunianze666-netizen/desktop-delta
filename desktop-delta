@@ -1,0 +1,97 @@
+#!/usr/bin/osascript -l JavaScript
+ObjC.import('AppKit')
+const usage = 'desktop-delta A.app B.app [samples=10] [interval_s=1] [warmup_s=5]'
+const now = () => $.NSProcessInfo.processInfo.systemUptime
+const sleep = seconds => $.NSThread.sleepForTimeInterval(seconds)
+const real = path => ObjC.unwrap($(path).stringByStandardizingPath.stringByResolvingSymlinksInPath)
+function emit(row) {
+    $.NSFileHandle.fileHandleWithStandardOutput.writeData($(JSON.stringify(row)+'\n').dataUsingEncoding($.NSUTF8StringEncoding))
+}
+function command(path, args) {
+    const task = $.NSTask.alloc.init, pipe = $.NSPipe.pipe
+    task.launchPath = path
+    task.arguments = args
+    task.standardOutput = pipe
+    task.launch
+    const data = pipe.fileHandleForReading.readDataToEndOfFile
+    task.waitUntilExit
+    if (task.terminationStatus) throw Error(path+' failed')
+    return ObjC.unwrap($.NSString.alloc.initWithDataEncoding(data, $.NSUTF8StringEncoding))
+}
+function bundle(input, side) {
+    const path = real(input)
+    const info = $.NSDictionary.dictionaryWithContentsOfFile(path+'/Contents/Info.plist')
+    if (!path.endsWith('.app') || info.isNil()) throw Error('Invalid app: '+input)
+    const id = ObjC.unwrap(info.objectForKey('CFBundleIdentifier'))
+    const name = ObjC.unwrap(info.objectForKey('CFBundleExecutable'))
+    const exe = real(path+'/Contents/MacOS/'+name)
+    if (!id || !name || name.includes('/') || !exe.startsWith(path+'/Contents/MacOS/') ||
+        !$.NSFileManager.defaultManager.isExecutableFileAtPath(exe)) throw Error('Invalid bundle metadata or executable: '+path)
+    const package_kib = parseInt(command('/usr/bin/du',['-Ask',path]),10)
+    if (!Number.isFinite(package_kib)) throw Error('Cannot measure '+path)
+    return {side,path,id,exe,package_kib}
+}
+function guard(app) {
+    const running = $.NSRunningApplication.runningApplicationsWithBundleIdentifier(app.id)
+    const paths = command('/bin/ps',['-axww','-o','comm=,command=']).split('\n')
+    if (+running.count || paths.some(p => p.startsWith(app.path+'/') || (' '+p).includes(' '+app.exe))) {
+        throw Error('Already running: '+app.path+' or '+app.id)
+    }
+}
+function snapshot(root) {
+    const children = {}, rss = {}
+    for (const line of command('/bin/ps',['-axo','pid=,ppid=,rss=']).trim().split('\n')) {
+        const [pid,parent,kib] = line.trim().split(/\s+/).map(Number)
+        if (!Number.isFinite(kib)) throw Error('Invalid ps output')
+        rss[pid] = kib
+        if (!children[parent]) children[parent] = []
+        children[parent].push(pid)
+    }
+    if (!(root in rss)) throw Error('Root missing: '+root)
+    const pids = [root]
+    for (let i=0; i<pids.length; i++) pids.push(...(children[pids[i]] || []))
+    return {pids,rss_kib:pids.reduce((sum,pid) => sum+rss[pid],0)}
+}
+function measure(app, samples, interval, warmup) {
+    guard(app)
+    const task = $.NSTask.alloc.init
+    task.launchPath = app.exe
+    task.standardInput = task.standardOutput = task.standardError = $.NSFileHandle.fileHandleWithNullDevice
+    const values = [], start = now()
+    task.launch
+    const root = +task.processIdentifier
+    try {
+        emit({type:'launch',app,root,samples,interval,warmup})
+        for (let i=0; i<samples; i++) {
+            sleep(i ? interval : warmup)
+            const elapsed_s = +(now()-start).toFixed(3)
+            const tree = snapshot(root)
+            if (!task.running) throw Error('Application exited: '+app.path)
+            emit({type:'sample',side:app.side,index:i+1,elapsed_s,tree})
+            values.push(tree.rss_kib)
+        }
+    } finally {
+        if (task.running) task.terminate
+        const deadline = now()+5
+        while (task.running && now()<deadline) sleep(0.1)
+        if (task.running) throw Error('Check surviving process '+root)
+    }
+    values.sort((a,b) => a-b)
+    const mid = Math.floor(samples/2)
+    return {package_kib:app.package_kib,median_rss_kib:(values[mid]+values[samples-1-mid])/2,peak_rss_kib:values[samples-1]}
+}
+function run(args) {
+    if (args[0]==='--help') return usage
+    const [a,b,n='10',delay='1',wait='5'] = args
+    if (!b || args.length>5 || !/^[1-9]\d*$/.test(n) || +n>10000 ||
+        ![delay,wait].every(v => /^\d+(\.\d+)?$/.test(v) && +v<=3600) || +delay<=0) throw Error(usage)
+    const apps = [bundle(a,'A'),bundle(b,'B')]
+    apps.forEach(guard)
+    const [A,B] = apps.map(app => measure(app,+n,+delay,+wait))
+    const delta = {}, percent = {}
+    for (const key of Object.keys(A)) {
+        delta[key] = B[key]-A[key]
+        percent[key] = A[key] ? +(100*delta[key]/A[key]).toFixed(2) : null
+    }
+    emit({type:'summary',A,B,delta,percent})
+}
