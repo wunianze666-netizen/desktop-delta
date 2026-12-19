@@ -71,7 +71,12 @@ function measure(app, samples, interval, warmup) {
             values.push(tree.rss_kib)
         }
     } finally {
-        if (task.running) task.terminate
+        // Request normal GUI quit before sending signals to a process group.
+        if (task.running) {
+            const gui = $.NSRunningApplication.runningApplicationWithProcessIdentifier(root)
+            const registered = !gui.isNil() && ObjC.unwrap(gui.bundleIdentifier) === app.id
+            if (task.running && !(registered && gui.terminate)) task.terminate
+        }
         const deadline = now()+5
         while (task.running && now()<deadline) sleep(0.1)
         if (task.running) throw Error('Check surviving process '+root)

@@ -1,0 +1,13 @@
+{"type":"launch","app":{"side":"A","path":"/var/folders/6g/5wdq82710835z2b3ddynqjbr0000gn/T/tmp.GSMMtuKdOV/v1.17.0/OpenCode.app","id":"ai.opencode.desktop","exe":"/var/folders/6g/5wdq82710835z2b3ddynqjbr0000gn/T/tmp.GSMMtuKdOV/v1.17.0/OpenCode.app/Contents/MacOS/OpenCode","package_kib":374166},"root":76296,"samples":5,"interval":0.5,"warmup":3}
+{"type":"sample","side":"A","index":1,"elapsed_s":3.001,"tree":{"pids":[76296,76302,76303,76305,76307],"rss_kib":995504}}
+{"type":"sample","side":"A","index":2,"elapsed_s":3.59,"tree":{"pids":[76296,76302,76303,76305,76307],"rss_kib":991088}}
+{"type":"sample","side":"A","index":3,"elapsed_s":4.19,"tree":{"pids":[76296,76302,76303,76305,76307],"rss_kib":991328}}
+{"type":"sample","side":"A","index":4,"elapsed_s":4.793,"tree":{"pids":[76296,76302,76303,76305,76307],"rss_kib":994144}}
+{"type":"sample","side":"A","index":5,"elapsed_s":5.401,"tree":{"pids":[76296,76302,76303,76305,76307],"rss_kib":1002992}}
+{"type":"launch","app":{"side":"B","path":"/var/folders/6g/5wdq82710835z2b3ddynqjbr0000gn/T/tmp.GSMMtuKdOV/v2.6.4/OpenCode.app","id":"ai.opencode.desktop","exe":"/var/folders/6g/5wdq82710835z2b3ddynqjbr0000gn/T/tmp.GSMMtuKdOV/v2.6.4/OpenCode.app/Contents/MacOS/OpenCode","package_kib":381398},"root":76471,"samples":5,"interval":0.5,"warmup":3}
+{"type":"sample","side":"B","index":1,"elapsed_s":3.003,"tree":{"pids":[76471,76477],"rss_kib":645920}}
+{"type":"sample","side":"B","index":2,"elapsed_s":3.595,"tree":{"pids":[76471,76477],"rss_kib":654192}}
+{"type":"sample","side":"B","index":3,"elapsed_s":4.212,"tree":{"pids":[76471,76477],"rss_kib":664816}}
+{"type":"sample","side":"B","index":4,"elapsed_s":4.829,"tree":{"pids":[76471,76477],"rss_kib":779520}}
+{"type":"sample","side":"B","index":5,"elapsed_s":5.42,"tree":{"pids":[76471,76477],"rss_kib":774800}}
+{"type":"summary","A":{"package_kib":374166,"median_rss_kib":994144,"peak_rss_kib":1002992},"B":{"package_kib":381398,"median_rss_kib":664816,"peak_rss_kib":779520},"delta":{"package_kib":7232,"median_rss_kib":-329328,"peak_rss_kib":-223472},"percent":{"package_kib":1.93,"median_rss_kib":-33.13,"peak_rss_kib":-22.28}}
