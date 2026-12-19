@@ -1,0 +1,19 @@
+name: macOS checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: macos-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check CLI and experiment scripts
+        run: |
+          ./desktop-delta --help
+          bash -n measurements/opencode/run.sh
+          bash test.sh
+      - name: Verify local links and demo against recorded samples
+        run: node demo/check.mjs

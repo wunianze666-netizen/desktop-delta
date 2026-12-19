@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desktop Delta · OpenCode</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4ed;color:#172d2c;font:16px/1.45 -apple-system,BlinkMacSystemFont,Arial,sans-serif;font-variant-numeric:tabular-nums}main{max-width:1180px;margin:auto;padding:36px 44px}header,.row,.keys{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}header{font:600 16px Menlo,monospace;letter-spacing:-.4px}header b{background:#173932;color:white;padding:5px 8px;border-radius:6px}button{font:inherit;background:transparent;color:inherit;border:1px solid #aeb9b0;border-radius:18px;padding:5px 14px;cursor:pointer}button:hover{background:#dae6df}h1{font-size:clamp(32px,5vw,58px);letter-spacing:-.045em;line-height:1.1;margin:30px 0 10px}p{margin:0;color:#51645f}.metrics{display:grid;grid-template-columns:repeat(3,1fr);margin:28px 0;gap:20px}.metrics div{border-top:1px solid #9faea6;padding-top:12px}.metrics strong{display:block;font-size:38px;letter-spacing:-.04em}.metrics small{font-size:14px;color:#51645f}section{border-radius:18px;background:#fff;padding:22px 26px}.keys{justify-content:flex-start;font-weight:600}.a{color:#2456af}.b{color:#a8491a}svg{display:block;width:100%;margin:12px 0}output{font:14px Menlo,monospace}footer{margin-top:15px;font-size:14px;color:#51645f}input{accent-color:#173932;flex:1;min-width:100px}label{display:flex;align-items:center;gap:12px;flex:1}html:lang(en) [lang=zh],html:lang(zh) [lang=en]{display:none}
+@media(max-width:720px){main{padding:18px}.metrics{gap:8px}.metrics strong{font-size:24px}.metrics div,.metrics small{font-size:12px}.metrics small{display:block}section{padding:15px}.keys,output{font-size:12px}.row{gap:8px}output{width:100%}header{font-size:13px}}
+</style>
+<main>
+<header><span><b>Δ</b> desktop-delta</span><button id="language">中文</button></header>
+<h1>OpenCode <span lang="en">at startup</span><span lang="zh">启动早期</span></h1>
+<p><span lang="en">One run on macOS 26.5.1 · arm64 · 3 s warmup · 5 samples per build · B compared with A</span><span lang="zh">单次实测 · macOS 26.5.1 · arm64 · 预热 3 秒 · 每版 5 次采样 · B 相对 A</span></p>
+<div class="metrics" id="metrics"></div>
+<section>
+<div class="row"><div class="keys"><span class="a">● A &nbsp; Electron 1.17.0</span><span class="b">◆ B &nbsp; Rune 2.6.4</span></div><b><span lang="en">Process tree RSS</span><span lang="zh">进程树 RSS</span> · MiB</b></div>
+<svg role="img" aria-label="RSS by elapsed seconds" id="plot"></svg>
+<div class="row"><label><span lang="en">Sample</span><span lang="zh">采样</span><input id="step" type="range" min="1" max="5" value="5"><b id="count"></b></label><output id="values" aria-live="polite"></output></div>
+</section>
+<footer><span lang="en">Early startup only. Rune reported plugin sync errors and a background download. Shared pages may be counted twice. Versions differ beyond the UI framework.</span><span lang="zh">仅反映启动早期。Rune 日志记录了插件同步失败及后台下载。共享页可能重复计数，两个版本还有框架以外的差异。</span></footer>
+</main>
+<script>
+const run = {"A":[[3.001,995504,5],[3.59,991088,5],[4.19,991328,5],[4.793,994144,5],[5.401,1002992,5]],"B":[[3.003,645920,2],[3.595,654192,2],[4.212,664816,2],[4.829,779520,2],[5.42,774800,2]],"report":{"type":"summary","A":{"package_kib":374166,"median_rss_kib":994144,"peak_rss_kib":1002992},"B":{"package_kib":381398,"median_rss_kib":664816,"peak_rss_kib":779520},"delta":{"package_kib":7232,"median_rss_kib":-329328,"peak_rss_kib":-223472},"percent":{"package_kib":1.93,"median_rss_kib":-33.13,"peak_rss_kib":-22.28}}}
+const $ = id => document.getElementById(id)
+const mib = kib => (kib/1024).toFixed(1)
+const labels = [['package_kib','App size','应用包大小'],['median_rss_kib','Median RSS','RSS 中位数'],['peak_rss_kib','Sampled peak RSS','RSS 观测峰值']]
+$('metrics').innerHTML = labels.map(([key,en,zh])=>{
+  const r=run.report, pct=r.percent[key]
+  return `<div><span lang="en">${en}</span><span lang="zh">${zh}</span><strong>${pct>0?'+':''}${pct}%</strong><small>${mib(r.A[key])} → ${mib(r.B[key])} MiB</small></div>`
+}).join('')
+function render(){
+  const i=+$('step').value-1, plot=$('plot'), w=plot.clientWidth, h=w<600?220:244
+  const x=t=>44+(t-3)*(w-66)/2.5,y=v=>h-32-v*(h-52)/1100
+  plot.setAttribute('viewBox',`0 0 ${w} ${h}`)
+  let svg=''
+  for(const v of [0,250,500,750,1000]) svg+=`<path d="M44 ${y(v)}H${w-22}" stroke="#dde4e2"/><text x="36" y="${y(v)+4}" text-anchor="end" font-size="12" fill="#526661">${v}</text>`
+  for(let t=3;t<=5.5;t+=.5) svg+=`<text x="${x(t)}" y="${h-7}" text-anchor="middle" font-size="12" fill="#526661">${t.toFixed(1)} s</text>`
+  const values=[]
+  for(const side of ['A','B']){
+    const c=side==='A'?'#2456af':'#a8491a', points=run[side].map(([t,k])=>[x(t),y(k/1024)])
+    svg+=`<polyline points="${points.join(' ')}" stroke="${c}" stroke-width="3" fill="none"/>`
+    points.forEach(([a,b],j)=>{
+      if(j===i)svg+=`<circle cx="${a}" cy="${b}" r="12" fill="${c}" opacity=".15"/>`
+      svg+=side==='A'?`<circle cx="${a}" cy="${b}" r="5" fill="${c}"/>`:`<path d="M${a} ${b-7}l7 7-7 7-7-7Z" fill="${c}"/>`
+    })
+    const [time,kib]=run[side][i]
+    values.push(`${side} ${time.toFixed(3)}s · ${mib(kib)} MiB`)
+  }
+  plot.innerHTML=svg
+  $('values').textContent=values.join('  /  ')
+  $('count').textContent=`${i+1}/5`
+}
+$('language').onclick=()=>{
+  const zh=document.documentElement.lang==='en'
+  document.documentElement.lang=zh?'zh':'en'
+  $('language').textContent=zh?'English':'中文'
+}
+$('step').oninput=render
+window.onresize=render
+render()
+</script></html>
