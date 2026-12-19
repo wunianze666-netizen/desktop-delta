@@ -1,5 +1,7 @@
 # desktop-delta
 
+[![macOS checks](https://github.com/wunianze666-netizen/desktop-delta/actions/workflows/macos.yml/badge.svg?branch=main)](https://github.com/wunianze666-netizen/desktop-delta/actions/workflows/macos.yml)
+
 [English](README.md) · 简体中文 · [MIT](LICENSE)
 
 按 A、B 顺序启动两个本地 macOS 应用版本，比较应用包表观大小与进程树常驻内存（RSS），逐行输出 JSON 采样和摘要。

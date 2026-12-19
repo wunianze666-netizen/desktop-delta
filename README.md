@@ -1,5 +1,7 @@
 # desktop-delta
 
+[![macOS checks](https://github.com/wunianze666-netizen/desktop-delta/actions/workflows/macos.yml/badge.svg?branch=main)](https://github.com/wunianze666-netizen/desktop-delta/actions/workflows/macos.yml)
+
 English · [简体中文](README.zh-CN.md) · [MIT](LICENSE)
 
 Compare the apparent size and process tree resident memory (RSS) of two local macOS `.app` builds. The command runs A and then B, streaming JSON Lines with elapsed times, PIDs and a final comparison. It uses macOS tools and frameworks only.
